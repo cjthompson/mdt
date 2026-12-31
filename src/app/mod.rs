@@ -20,13 +20,14 @@ use std::time::{Duration, Instant};
 
 use tui_tree_widget::TreeState;
 
-use crate::file_tree;
+use crate::lock::DirLock;
 use crate::markdown::{
     deduplicate_links, render_markdown_blocks, render_markdown_blocks_with_source_map,
     rewrap_blocks, ImageLayout,
 };
+use crate::{file_ops, file_tree};
 
-pub use types::{AppMode, Focus};
+pub use types::{AppMode, Focus, SessionMode};
 pub(crate) use types::{FileOp, Overlay, SplitOrientation};
 
 pub(crate) use document::{DocumentState, TreeViewState};
@@ -83,6 +84,12 @@ pub struct App {
     /// Set when the note command should be run with the terminal handed over to it, so
     /// that it can open an editor of its own. Only the event loop owns the terminal.
     pub(crate) note_in_editor: bool,
+    pub(crate) session_mode: SessionMode,
+    /// Lock on `root_path`, held only in directory mode.
+    pub(crate) dir_lock: Option<DirLock>,
+    pub(crate) watcher: Option<crate::watcher::WatcherHandle>,
+    /// File named on the command line, waiting for `open_launch_file`.
+    pub(crate) launch_file: Option<PathBuf>,
 }
 
 impl App {
@@ -108,27 +115,31 @@ impl App {
         u16::try_from(spare).unwrap_or(u16::MAX)
     }
 
-    /// Create a new `App` rooted at `path`.
+    /// Create a new `App` for `path`.
     ///
-    /// If `path` is a file, the tree is rooted at its parent directory and the
-    /// file is opened and selected in the tree (when it appears there).
+    /// A directory becomes the root of a directory session. A regular file starts a
+    /// single-file session rooted at its parent; call [`open_launch_file`](Self::open_launch_file)
+    /// to load it.
     pub fn new(path: &Path, bg_color: ratatui::style::Color) -> anyhow::Result<Self> {
         let canonical = std::fs::canonicalize(path)?;
-        let (root_path, initial_file) = if canonical.is_file() {
-            let parent = canonical
-                .parent()
-                .ok_or_else(|| anyhow::anyhow!("{} has no parent directory", canonical.display()))?
-                .to_path_buf();
-            (parent, Some(canonical))
+        let metadata = std::fs::metadata(&canonical)?;
+        let mut tree_items = Vec::new();
+        let mut path_map = HashMap::new();
+        let (root_path, session_mode, launch_file, focus) = if metadata.is_file() {
+            let Some(parent) = canonical.parent() else {
+                anyhow::bail!("file has no parent directory: {}", path.display());
+            };
+            (parent.to_path_buf(), SessionMode::SingleFile, Some(canonical), Focus::Preview)
+        } else if metadata.is_dir() {
+            (tree_items, path_map) = file_tree::build_tree_items(&canonical)?;
+            (canonical, SessionMode::Directory, None, Focus::FileList)
         } else {
-            (canonical, None)
+            anyhow::bail!("not a regular file or directory: {}", path.display());
         };
-
-        let (tree_items, path_map) = file_tree::build_tree_items(&root_path)?;
         let mut tree_state = TreeState::default();
         // Files passed on the command line sit directly under the root, so their
         // tree identifier is just the file name.
-        let initial_id = initial_file
+        let initial_id = launch_file
             .as_ref()
             .and_then(|f| f.file_name())
             .map(|n| n.to_string_lossy().into_owned())
@@ -144,7 +155,7 @@ impl App {
         // (which forces an immediate re-wrap on the next draw frame).
         let (init_width, init_height) = crossterm::terminal::size().unwrap_or((80, 24));
 
-        let mut app = Self {
+        let app = Self {
             tree: TreeViewState {
                 tree_state,
                 tree_items,
@@ -154,6 +165,7 @@ impl App {
             },
             document: DocumentState {
                 current_file: None,
+                file_missing: false,
                 file_content: String::new(),
                 rendered_lines: Vec::new(),
                 rendered_lines_lower: Vec::new(),
@@ -171,7 +183,7 @@ impl App {
             file_finder: FileFinderState::default(),
             cursor: CursorState { visible: true, last_toggle: Instant::now() },
             mode: AppMode::Normal,
-            focus: Focus::FileList,
+            focus,
             should_quit: false,
             status_message: String::new(),
             pending_key: None,
@@ -196,11 +208,11 @@ impl App {
             note_line: 0,
             note_command: None,
             note_in_editor: false,
+            session_mode,
+            dir_lock: None,
+            watcher: None,
+            launch_file,
         };
-
-        if let Some(file) = initial_file {
-            app.open_file(&file);
-        }
 
         Ok(app)
     }
@@ -216,6 +228,7 @@ impl App {
 
         let mut document = DocumentState {
             current_file: None,
+            file_missing: false,
             file_content: content,
             rendered_lines: rendered,
             rendered_lines_lower: Vec::new(),
@@ -270,6 +283,17 @@ impl App {
             note_line: 0,
             note_command: None,
             note_in_editor: false,
+            session_mode: SessionMode::SingleFile,
+            dir_lock: None,
+            watcher: None,
+            launch_file: None,
+        }
+    }
+
+    /// Open the file named on the command line, if any.
+    pub(crate) fn open_launch_file(&mut self) {
+        if let Some(path) = self.launch_file.take() {
+            self.open_file(&path);
         }
     }
 
@@ -385,26 +409,12 @@ impl App {
 
     /// Read a file, render its markdown, and store the result.
     pub(crate) fn open_file(&mut self, path: &Path) {
-        let limit = self.max_file_size;
-        if let Ok(metadata) = std::fs::metadata(path) {
-            if metadata.len() > limit {
-                let mb = limit / 1_000_000;
-                self.status_message = format!("File too large (>{mb}MB)");
-                return;
-            }
-        }
-
-        let bytes = match std::fs::read(path) {
-            Ok(b) => b,
+        let content = match file_ops::read_text_file(path, self.max_file_size) {
+            Ok(content) => content,
             Err(e) => {
                 self.status_message = format!("Error: {e}");
                 return;
             }
-        };
-
-        let Ok(content) = String::from_utf8(bytes) else {
-            self.status_message = "Binary file, cannot preview".to_string();
-            return;
         };
 
         let (blocks, links) = render_markdown_blocks(&content, path.parent());
@@ -423,6 +433,7 @@ impl App {
         self.document.links = links;
         self.document.file_content = content;
         self.document.current_file = Some(path.to_path_buf());
+        self.document.file_missing = false;
         self.document.scroll_offset = 0;
         self.document.rebuild_heading_index();
         self.status_message.clear();
