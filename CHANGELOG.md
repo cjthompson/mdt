@@ -2,6 +2,50 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.1] - 2027-01-02
+
+### Bug Fixes
+
+- Open a file argument with the tree rooted at its directory([7b23094](https://github.com/PPRAMANIK62/mdt/commit/7b230944226546eedf011516330dd50a6c5aae2d))
+- Keep the advisory lock file out of the viewed directory([a7bffb8](https://github.com/PPRAMANIK62/mdt/commit/a7bffb86b77eb85fe88e1197da9d3d1ebcd2bab0))
+- Keep nested list indentation when wrapping to a width([dd353f5](https://github.com/PPRAMANIK62/mdt/commit/dd353f5f20a70182a363b2de8b44e848aa6b6d31))
+- The help card in two columns, and tall enough for every key([811000a](https://github.com/PPRAMANIK62/mdt/commit/811000affc533479e7942c230b296df5732c2ec8))
+- Draw the visible part of a scrolling image, and toggle with Ctrl+g([7b8d374](https://github.com/PPRAMANIK62/mdt/commit/7b8d3742f0ff959d543632b7048b548e705152de))
+- The note box wraps, takes several lines, and can hand over to $EDITOR([2f446d6](https://github.com/PPRAMANIK62/mdt/commit/2f446d6d4724a176f72a6c39736c0ba409184377))
+- The editor gets a terminal, and a note command can always be heard([f881fd3](https://github.com/PPRAMANIK62/mdt/commit/f881fd346d9b2d922eea7bbb50ef770942830896))
+- Open a file given on the command line in single-file mode([a2de5b4](https://github.com/PPRAMANIK62/mdt/commit/a2de5b48ee9853ba80a167308757eeb7b66ac994))
+
+### CI
+
+- Run on every push and pull request([b67532b](https://github.com/PPRAMANIK62/mdt/commit/b67532b69bb4a4458e6fdd3befc1104e39dad21d))
+- Run on pull requests, not on every branch push([7b27a66](https://github.com/PPRAMANIK62/mdt/commit/7b27a664db9bc9f68d5aacb77ebf47f880be7391))
+
+### Features
+
+- Add stdin/pipe support (#3)([94251e9](https://github.com/PPRAMANIK62/mdt/commit/94251e951dd48081fcfbde6bffc965e3d10ec388))
+- Add --max-width flag and MDT_MAX_WIDTH env var([b63fe14](https://github.com/PPRAMANIK62/mdt/commit/b63fe14f046487cf82539b4b5718af1eb4006bdf))
+- Paint quine link lines like quine's triage([9a3e012](https://github.com/PPRAMANIK62/mdt/commit/9a3e0127f5ff46936ea2530d093c14e462af1247))
+- Less-style paging and Ctrl layout toggles (**BREAKING**)([328280e](https://github.com/PPRAMANIK62/mdt/commit/328280ef3b70512ab92a7c9e74e29b3e5381ee2a))
+- Open links with a mouse click([0dc2550](https://github.com/PPRAMANIK62/mdt/commit/0dc2550a664498ac3d98bb7746fcf536a85c78f0))
+- Draw inline images with the terminal's graphics([3ecc6ca](https://github.com/PPRAMANIK62/mdt/commit/3ecc6cac3f2410a67fde8e81183d2e0c970f463c))
+- Click an image to open it large in a zoomable viewer([90731c8](https://github.com/PPRAMANIK62/mdt/commit/90731c8f6ad35bab57fe4c5a9171d41c5dea3de6))
+- Step through a document's images with I, n and N([c13b635](https://github.com/PPRAMANIK62/mdt/commit/c13b63555c8e213de5bb1f17f9890c2914bef115))
+- Draw SVG pictures([b0d7a1c](https://github.com/PPRAMANIK62/mdt/commit/b0d7a1c5eb1b8a0331ae8a05a6711654783cdb78))
+- Set the wrap width while running, and centre the text([4d08485](https://github.com/PPRAMANIK62/mdt/commit/4d08485b8ff71c7a800db9c6c67f3cd9b80fbf7d))
+- Select text by dragging, and right-click to make a note about a page([50c825d](https://github.com/PPRAMANIK62/mdt/commit/50c825daf6fd5559830cda737c8dcac481acec40))
+- Ctrl+e gives the note command the terminal, so quine opens the real note([9a9083c](https://github.com/PPRAMANIK62/mdt/commit/9a9083ccbca3f7ddd7d2e0f13797c03781a17170))
+- A note can be the selected passage, with or without a comment([01f90f3](https://github.com/PPRAMANIK62/mdt/commit/01f90f3f4a1f10eacb1a508a6b229a46e13142f2))
+
+### Miscellaneous
+
+- Remove stale design docs([c41be61](https://github.com/PPRAMANIK62/mdt/commit/c41be61e5f10b786182ae10b9f69d09212a17195))
+- Satisfy clippy lints new in Rust 1.97([c9bc5dd](https://github.com/PPRAMANIK62/mdt/commit/c9bc5ddabad29ab41ddab54c91e72ae1b17f2c17))
+- Add project-tasks config file([4e7816e](https://github.com/PPRAMANIK62/mdt/commit/4e7816e2ce9cd3ed803cec4aab84ebb3c6864787))
+
+### Performance
+
+- Read a document's pictures before they are scrolled to([0ebaaa5](https://github.com/PPRAMANIK62/mdt/commit/0ebaaa519896c761919a87b75daad4c886d28f34))
+- Read and scale pictures off the drawing thread for real([d40ad0f](https://github.com/PPRAMANIK62/mdt/commit/d40ad0f4a2265ccde6352a83c0a3d5e5e9628df3))
 ## [0.3.0] - 2026-03-19
 
 ### Bug Fixes
@@ -22,6 +66,7 @@ All notable changes to this project will be documented in this file.
 - Use derive(Default) for SplitOrientation and LivePreviewState([e6deedc](https://github.com/PPRAMANIK62/mdt/commit/e6deedcd791ff017704e02c97bbab6ef563cd71f))
 - Parallel scroll on editor and preview([d8b97f6](https://github.com/PPRAMANIK62/mdt/commit/d8b97f6f4a4fefd1ae1d81535e0d295bac8ac026))
 - Fmt([597f43e](https://github.com/PPRAMANIK62/mdt/commit/597f43e2e55d9b2263089462a2882bddf324e0b0))
+- Remove invalid workspace key from release.toml([081b83e](https://github.com/PPRAMANIK62/mdt/commit/081b83e0d5610e2b6ac66e2338afb50a36a8144a))
 
 ### CI
 
@@ -80,6 +125,8 @@ All notable changes to this project will be documented in this file.
 - **file_tree**: Increase DIR_SCAN_MAX_DEPTH to 5([a7cf39b](https://github.com/PPRAMANIK62/mdt/commit/a7cf39b6c793dce3edc0263734574a693c467cc5))
 - **cargo**: Remove unnecessary lint suppressions([3c48485](https://github.com/PPRAMANIK62/mdt/commit/3c484856ae26fbe12c2dd673cc6d2fbcef76cfe4))
 - Add release infrastructure and bump to v0.3.0([e9aaa06](https://github.com/PPRAMANIK62/mdt/commit/e9aaa06c28d6e6c9b3e9aef748fc626a59e2d5e0))
+- Update changelog for v0.3.0([8180065](https://github.com/PPRAMANIK62/mdt/commit/8180065d7da742ce0dcfa784578eefef807513df))
+- Exclude non-source files from crate package([86a9e8b](https://github.com/PPRAMANIK62/mdt/commit/86a9e8b518e9c3e755db5cef7717691b236da617))
 
 ### Performance
 
