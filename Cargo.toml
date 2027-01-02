@@ -1,6 +1,6 @@
 [package]
 name = "mdtui"
-version = "0.3.1"
+version = "0.3.2"
 edition = "2021"
 description = "A fast terminal-based Markdown viewer and editor built with Rust."
 license = "MIT"
@@ -53,6 +53,13 @@ libc = "0.2"
 
 [dev-dependencies]
 tempfile = "3"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+debug = false
+strip = true
 
 [lints.clippy]
 pedantic = { level = "warn", priority = -1 }
